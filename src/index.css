@@ -1,0 +1,248 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 20% 98%;
+    --foreground: 220 20% 20%;
+    --muted: 220 10% 50%;
+    --border: 220 15% 90%;
+    
+    font-family: 'Noto Sans SC', system-ui, sans-serif;
+    line-height: 1.6;
+    font-weight: 400;
+    font-size: 14px;
+    
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    @apply border-neutral-200;
+  }
+
+  body {
+    @apply bg-neutral-50 text-neutral-700 min-h-screen;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-neutral-700 font-semibold;
+  }
+
+  h1 {
+    @apply text-2xl;
+  }
+
+  h2 {
+    @apply text-xl;
+  }
+
+  h3 {
+    @apply text-lg;
+  }
+
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-neutral-100;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-neutral-300 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-neutral-400;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-500 active:bg-primary-700 shadow-sm hover:shadow-md;
+  }
+
+  .btn-secondary {
+    @apply bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-50 focus:ring-neutral-500 active:bg-neutral-100 shadow-sm;
+  }
+
+  .btn-success {
+    @apply bg-success-500 text-white hover:bg-success-600 focus:ring-success-500 active:bg-success-700;
+  }
+
+  .btn-warning {
+    @apply bg-warning-500 text-white hover:bg-warning-600 focus:ring-warning-500 active:bg-warning-700;
+  }
+
+  .btn-danger {
+    @apply bg-danger-500 text-white hover:bg-danger-600 focus:ring-danger-500 active:bg-danger-700;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-sm;
+  }
+
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+
+  .card {
+    @apply bg-white rounded-xl shadow-card border border-neutral-100 overflow-hidden;
+  }
+
+  .card-hover {
+    @apply transition-all duration-300 hover:shadow-card-hover hover:-translate-y-0.5;
+  }
+
+  .input {
+    @apply w-full px-3 py-2 border border-neutral-200 rounded-lg bg-white text-neutral-700 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200;
+  }
+
+  .input-error {
+    @apply border-danger-500 focus:ring-danger-500 focus:border-danger-500;
+  }
+
+  .select {
+    @apply w-full px-3 py-2 border border-neutral-200 rounded-lg bg-white text-neutral-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 appearance-none cursor-pointer;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-primary {
+    @apply bg-primary-100 text-primary-700;
+  }
+
+  .badge-success {
+    @apply bg-success-100 text-success-700;
+  }
+
+  .badge-warning {
+    @apply bg-warning-100 text-warning-700;
+  }
+
+  .badge-danger {
+    @apply bg-danger-100 text-danger-700;
+  }
+
+  .badge-neutral {
+    @apply bg-neutral-100 text-neutral-600;
+  }
+
+  .table {
+    @apply w-full border-collapse;
+  }
+
+  .table th {
+    @apply px-4 py-3 text-left text-sm font-medium text-neutral-500 bg-neutral-50 border-b border-neutral-200;
+  }
+
+  .table td {
+    @apply px-4 py-3 text-sm text-neutral-700 border-b border-neutral-100;
+  }
+
+  .table tbody tr {
+    @apply hover:bg-neutral-50/50 transition-colors duration-150;
+  }
+
+  .progress-bar {
+    @apply h-2 bg-neutral-100 rounded-full overflow-hidden;
+  }
+
+  .progress-bar-fill {
+    @apply h-full rounded-full transition-all duration-500 ease-out;
+  }
+
+  .modal-backdrop {
+    @apply fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in;
+  }
+
+  .modal-content {
+    @apply bg-white rounded-2xl shadow-dropdown w-full max-w-2xl max-h-[90vh] overflow-hidden animate-slide-up;
+  }
+
+  .sidebar-link {
+    @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-neutral-500 hover:text-primary-600 hover:bg-primary-50 transition-all duration-200;
+  }
+
+  .sidebar-link-active {
+    @apply text-primary-600 bg-primary-50;
+  }
+
+  .stat-card {
+    @apply relative overflow-hidden rounded-2xl p-6 shadow-card transition-all duration-300 hover:shadow-card-hover;
+  }
+
+  .stat-card-gradient-blue {
+    @apply bg-gradient-to-br from-primary-500 to-primary-600 text-white;
+  }
+
+  .stat-card-gradient-green {
+    @apply bg-gradient-to-br from-success-500 to-success-600 text-white;
+  }
+
+  .stat-card-gradient-orange {
+    @apply bg-gradient-to-br from-warning-500 to-warning-600 text-white;
+  }
+
+  .stat-card-gradient-red {
+    @apply bg-gradient-to-br from-danger-500 to-danger-600 text-white;
+  }
+
+  .stat-card-gradient-purple {
+    @apply bg-gradient-to-br from-purple-500 to-purple-600 text-white;
+  }
+
+  .tooltip {
+    @apply absolute z-50 px-2 py-1 text-xs bg-neutral-800 text-white rounded-md shadow-lg whitespace-nowrap pointer-events-none animate-fade-in;
+  }
+
+  .tag {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium;
+  }
+
+  .divider {
+    @apply h-px bg-neutral-200;
+  }
+
+  .glass-effect {
+    @apply bg-white/80 backdrop-blur-md border border-white/50;
+  }
+
+  .skeleton {
+    @apply bg-neutral-200 animate-pulse rounded-md;
+  }
+
+  .number-scroll {
+    @apply font-mono tabular-nums;
+  }
+
+  .risk-pulse {
+    animation: pulseSoft 2s ease-in-out infinite;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
