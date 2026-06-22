@@ -39,13 +39,32 @@ const statusColors = {
 const positionOptions: Position[] = ['doctor', 'nurse', 'consultant', 'reception'];
 
 export default function Certificates() {
-  const { certificates, staff, stores } = useAppStore();
+  const { certificates, staff, stores, addCertificate } = useAppStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPosition, setSelectedPosition] = useState<string>('all');
   const [selectedStore, setSelectedStore] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedCert, setSelectedCert] = useState<Certificate | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [certForm, setCertForm] = useState({
+    staffId: '',
+    type: 'medical-practice',
+    typeLabel: '医师资格证',
+    certificateNo: '',
+    issueDate: '',
+    expireDate: '',
+    issuingAuthority: '',
+    authorizedProjects: [] as string[],
+  });
+
+  const certTypeOptions = [
+    { value: 'medical-practice', label: '医师资格证' },
+    { value: 'cosmetology-main', label: '美容主诊医师证' },
+    { value: 'injector-qualification', label: '注射资质证书' },
+    { value: 'nurse-qualification', label: '护士执业证书' },
+  ];
+
+  const projectOptions = ['热玛吉', '超声炮', '皮秒', '玻尿酸注射', '肉毒素注射', '水光针', '微针', '光子嫩肤'];
 
   const filteredCerts = certificates.filter(c => {
     if (selectedPosition !== 'all' && c.position !== selectedPosition) return false;
@@ -66,6 +85,48 @@ export default function Certificates() {
   ];
 
   const getStaffById = (id: string) => staff.find(s => s.id === id);
+
+  const handleCreateCertificate = () => {
+    if (!certForm.staffId || !certForm.certificateNo || !certForm.issueDate || !certForm.expireDate || !certForm.issuingAuthority || certForm.authorizedProjects.length === 0) return;
+    
+    const staffMember = staff.find(s => s.id === certForm.staffId);
+    if (!staffMember) return;
+
+    addCertificate({
+      staffId: certForm.staffId,
+      staffName: staffMember.name,
+      position: staffMember.position,
+      type: certForm.type,
+      typeLabel: certForm.typeLabel,
+      certificateNo: certForm.certificateNo,
+      issueDate: certForm.issueDate,
+      expireDate: certForm.expireDate,
+      issuingAuthority: certForm.issuingAuthority,
+      authorizedProjects: certForm.authorizedProjects,
+      imageUrl: '',
+    });
+
+    setShowAddModal(false);
+    setCertForm({
+      staffId: '',
+      type: 'medical-practice',
+      typeLabel: '医师资格证',
+      certificateNo: '',
+      issueDate: '',
+      expireDate: '',
+      issuingAuthority: '',
+      authorizedProjects: [],
+    });
+  };
+
+  const toggleProject = (project: string) => {
+    setCertForm(prev => ({
+      ...prev,
+      authorizedProjects: prev.authorizedProjects.includes(project)
+        ? prev.authorizedProjects.filter(p => p !== project)
+        : [...prev.authorizedProjects, project],
+    }));
+  };
 
   const getExpiryWarningLevel = (cert: Certificate) => {
     const days = getDaysUntilExpire(cert.expireDate);
@@ -488,9 +549,13 @@ export default function Certificates() {
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   选择持证人 <span className="text-danger-500">*</span>
                 </label>
-                <select className="input">
+                <select
+                  className="input"
+                  value={certForm.staffId}
+                  onChange={(e) => setCertForm({ ...certForm, staffId: e.target.value })}
+                >
                   <option value="">请选择员工</option>
-                  {staff.filter(s => s.position === 'doctor').map(s => (
+                  {staff.map(s => (
                     <option key={s.id} value={s.id}>
                       {s.name} - {POSITION_LABELS[s.position]} - {s.storeName}
                     </option>
@@ -503,19 +568,34 @@ export default function Certificates() {
                   <label className="block text-sm font-medium text-neutral-700 mb-2">
                     资质类型 <span className="text-danger-500">*</span>
                   </label>
-                  <select className="input">
-                    <option value="">请选择资质类型</option>
-                    <option value="medical-practice">医师资格证</option>
-                    <option value="cosmetology-main">美容主诊医师证</option>
-                    <option value="injector-qualification">注射资质证书</option>
-                    <option value="nurse-qualification">护士执业证书</option>
+                  <select
+                    className="input"
+                    value={certForm.type}
+                    onChange={(e) => {
+                      const selected = certTypeOptions.find(t => t.value === e.target.value);
+                      setCertForm({
+                        ...certForm,
+                        type: e.target.value,
+                        typeLabel: selected?.label || '',
+                      });
+                    }}
+                  >
+                    {certTypeOptions.map(t => (
+                      <option key={t.value} value={t.value}>{t.label}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">
                     证件编号 <span className="text-danger-500">*</span>
                   </label>
-                  <input type="text" className="input" placeholder="请输入证件编号" />
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder="请输入证件编号"
+                    value={certForm.certificateNo}
+                    onChange={(e) => setCertForm({ ...certForm, certificateNo: e.target.value })}
+                  />
                 </div>
               </div>
 
@@ -524,13 +604,23 @@ export default function Certificates() {
                   <label className="block text-sm font-medium text-neutral-700 mb-2">
                     发证日期 <span className="text-danger-500">*</span>
                   </label>
-                  <input type="date" className="input" />
+                  <input
+                    type="date"
+                    className="input"
+                    value={certForm.issueDate}
+                    onChange={(e) => setCertForm({ ...certForm, issueDate: e.target.value })}
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">
                     有效期至 <span className="text-danger-500">*</span>
                   </label>
-                  <input type="date" className="input" />
+                  <input
+                    type="date"
+                    className="input"
+                    value={certForm.expireDate}
+                    onChange={(e) => setCertForm({ ...certForm, expireDate: e.target.value })}
+                  />
                 </div>
               </div>
 
@@ -538,31 +628,49 @@ export default function Certificates() {
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   发证机关 <span className="text-danger-500">*</span>
                 </label>
-                <input type="text" className="input" placeholder="请输入发证机关名称" />
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="请输入发证机关名称"
+                  value={certForm.issuingAuthority}
+                  onChange={(e) => setCertForm({ ...certForm, issuingAuthority: e.target.value })}
+                />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   授权项目 <span className="text-danger-500">*</span>
+                  <span className="text-xs text-neutral-400 ml-2">已选 {certForm.authorizedProjects.length} 项</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {['热玛吉', '超声炮', '皮秒', '玻尿酸注射', '肉毒素注射', '水光针', '微针', '光子嫩肤'].map((project, i) => (
-                    <label key={i} className="flex items-center gap-2 px-3 py-2 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-50">
-                      <input type="checkbox" className="rounded text-primary-500" />
-                      <span className="text-sm text-neutral-700">{project}</span>
-                    </label>
+                  {projectOptions.map((project, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => toggleProject(project)}
+                      className={cn(
+                        'flex items-center gap-2 px-3 py-2 border-2 rounded-lg cursor-pointer transition-all',
+                        certForm.authorizedProjects.includes(project)
+                          ? 'border-primary-500 bg-primary-50'
+                          : 'border-neutral-200 hover:border-neutral-300'
+                      )}
+                    >
+                      <span className={cn(
+                        'w-4 h-4 rounded flex items-center justify-center text-xs',
+                        certForm.authorizedProjects.includes(project)
+                          ? 'bg-primary-500 text-white'
+                          : 'border border-neutral-300'
+                      )}>
+                        {certForm.authorizedProjects.includes(project) && <CheckCircle size={10} />}
+                      </span>
+                      <span className={cn(
+                        'text-sm',
+                        certForm.authorizedProjects.includes(project) ? 'text-primary-700 font-medium' : 'text-neutral-700'
+                      )}>
+                        {project}
+                      </span>
+                    </button>
                   ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">
-                  证件扫描件
-                </label>
-                <div className="border-2 border-dashed border-neutral-200 rounded-xl p-8 text-center hover:border-primary-400 transition-colors cursor-pointer">
-                  <FileText size={40} className="mx-auto text-neutral-400 mb-2" />
-                  <p className="text-sm text-neutral-500">点击或拖拽上传证件扫描件</p>
-                  <p className="text-xs text-neutral-400 mt-1">支持 JPG、PNG、PDF 格式</p>
                 </div>
               </div>
             </div>
@@ -570,13 +678,26 @@ export default function Certificates() {
             <div className="p-6 border-t border-neutral-100 flex justify-end gap-3">
               <button
                 className="btn btn-secondary"
-                onClick={() => setShowAddModal(false)}
+                onClick={() => {
+                  setShowAddModal(false);
+                  setCertForm({
+                    staffId: '',
+                    type: 'medical-practice',
+                    typeLabel: '医师资格证',
+                    certificateNo: '',
+                    issueDate: '',
+                    expireDate: '',
+                    issuingAuthority: '',
+                    authorizedProjects: [],
+                  });
+                }}
               >
                 取消
               </button>
               <button
                 className="btn btn-primary"
-                onClick={() => setShowAddModal(false)}
+                onClick={handleCreateCertificate}
+                disabled={!certForm.staffId || !certForm.certificateNo || !certForm.issueDate || !certForm.expireDate || !certForm.issuingAuthority || certForm.authorizedProjects.length === 0}
               >
                 保存资质
               </button>

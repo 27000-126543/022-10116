@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAppStore } from '../../store';
 import {
   Search,
@@ -104,6 +104,51 @@ export default function Inspections() {
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewResult, setReviewResult] = useState<'approve' | 'reject'>('approve');
+  const [rectificationForm, setRectificationForm] = useState({
+    storeId: '',
+    storeName: '',
+    title: '',
+    description: '',
+    violationCaseId: '',
+    inspectionId: '',
+    deadline: '',
+  });
+
+  useEffect(() => {
+    if (showCreateRectification) {
+      if (selectedInspection) {
+        setRectificationForm({
+          storeId: selectedInspection.storeId,
+          storeName: selectedInspection.storeName,
+          title: `【${selectedInspection.storeName}】巡检问题整改`,
+          description: selectedInspection.issues?.join('\n') || '',
+          violationCaseId: '',
+          inspectionId: selectedInspection.id,
+          deadline: '',
+        });
+      } else if (selectedViolation && selectedViolation.id) {
+        setRectificationForm({
+          storeId: '',
+          storeName: '',
+          title: `【违规整改】${selectedViolation.title}`,
+          description: `违规描述：${selectedViolation.description}\n\n正确做法：${selectedViolation.correctPractice}`,
+          violationCaseId: selectedViolation.id,
+          inspectionId: '',
+          deadline: '',
+        });
+      } else {
+        setRectificationForm({
+          storeId: '',
+          storeName: '',
+          title: '',
+          description: '',
+          violationCaseId: '',
+          inspectionId: '',
+          deadline: '',
+        });
+      }
+    }
+  }, [showCreateRectification, selectedInspection, selectedViolation]);
 
   const filteredInspections = inspections.filter(i => {
     if (selectedStore !== 'all' && i.storeId !== selectedStore) return false;
@@ -133,7 +178,32 @@ export default function Inspections() {
   ];
 
   const handleCreateRectification = () => {
+    if (!rectificationForm.storeId || !rectificationForm.title || !rectificationForm.description || !rectificationForm.deadline) return;
+
+    const storeName = stores.find(s => s.id === rectificationForm.storeId)?.name || rectificationForm.storeName;
+    
+    addRectification({
+      storeId: rectificationForm.storeId,
+      storeName: storeName,
+      title: rectificationForm.title,
+      description: rectificationForm.description,
+      violationCaseId: rectificationForm.violationCaseId || undefined,
+      inspectionId: rectificationForm.inspectionId || undefined,
+      deadline: rectificationForm.deadline,
+    });
+
     setShowCreateRectification(false);
+    setSelectedInspection(null);
+    setSelectedViolation(null);
+    setRectificationForm({
+      storeId: '',
+      storeName: '',
+      title: '',
+      description: '',
+      violationCaseId: '',
+      inspectionId: '',
+      deadline: '',
+    });
   };
 
   const handleReview = () => {
@@ -1007,11 +1077,39 @@ export default function Inspections() {
             </div>
 
             <div className="p-6 space-y-4">
+              {rectificationForm.inspectionId && (
+                <div className="p-4 bg-primary-50 rounded-xl border border-primary-200">
+                  <p className="text-sm text-primary-800 font-medium flex items-center gap-2">
+                    <FileText size={16} />
+                    已关联巡检: {selectedInspection?.storeName} - {formatDate(selectedInspection?.inspectDate || '')}
+                  </p>
+                </div>
+              )}
+              {rectificationForm.violationCaseId && (
+                <div className="p-4 bg-warning-50 rounded-xl border border-warning-200">
+                  <p className="text-sm text-warning-800 font-medium flex items-center gap-2">
+                    <AlertOctagon size={16} />
+                    已关联违规案例: {violationCases.find(v => v.id === rectificationForm.violationCaseId)?.title}
+                  </p>
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   选择门店 <span className="text-danger-500">*</span>
                 </label>
-                <select className="input">
+                <select
+                  className="input"
+                  value={rectificationForm.storeId}
+                  onChange={(e) => {
+                    const store = stores.find(s => s.id === e.target.value);
+                    setRectificationForm({
+                      ...rectificationForm,
+                      storeId: e.target.value,
+                      storeName: store?.name || '',
+                    });
+                  }}
+                >
                   <option value="">请选择门店</option>
                   {stores.map(store => (
                     <option key={store.id} value={store.id}>{store.name}</option>
@@ -1023,14 +1121,24 @@ export default function Inspections() {
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   整改标题 <span className="text-danger-500">*</span>
                 </label>
-                <input type="text" className="input" placeholder="请输入整改标题" />
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="请输入整改标题"
+                  value={rectificationForm.title}
+                  onChange={(e) => setRectificationForm({ ...rectificationForm, title: e.target.value })}
+                />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   关联违规案例
                 </label>
-                <select className="input">
+                <select
+                  className="input"
+                  value={rectificationForm.violationCaseId}
+                  onChange={(e) => setRectificationForm({ ...rectificationForm, violationCaseId: e.target.value })}
+                >
                   <option value="">请选择违规案例（可选）</option>
                   {violationCases.map(v => (
                     <option key={v.id} value={v.id}>{v.title}</option>
@@ -1045,6 +1153,8 @@ export default function Inspections() {
                 <textarea
                   className="input min-h-[100px]"
                   placeholder="请详细描述整改要求和期望达到的效果"
+                  value={rectificationForm.description}
+                  onChange={(e) => setRectificationForm({ ...rectificationForm, description: e.target.value })}
                 />
               </div>
 
@@ -1052,20 +1162,39 @@ export default function Inspections() {
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   截止日期 <span className="text-danger-500">*</span>
                 </label>
-                <input type="date" className="input" />
+                <input
+                  type="date"
+                  className="input"
+                  value={rectificationForm.deadline}
+                  onChange={(e) => setRectificationForm({ ...rectificationForm, deadline: e.target.value })}
+                />
               </div>
             </div>
 
             <div className="p-6 border-t border-neutral-100 flex justify-end gap-3">
               <button
                 className="btn btn-secondary"
-                onClick={() => setShowCreateRectification(false)}
+                onClick={() => {
+                  setShowCreateRectification(false);
+                  setSelectedInspection(null);
+                  setSelectedViolation(null);
+                  setRectificationForm({
+                    storeId: '',
+                    storeName: '',
+                    title: '',
+                    description: '',
+                    violationCaseId: '',
+                    inspectionId: '',
+                    deadline: '',
+                  });
+                }}
               >
                 取消
               </button>
               <button
                 className="btn btn-primary"
                 onClick={handleCreateRectification}
+                disabled={!rectificationForm.storeId || !rectificationForm.title || !rectificationForm.description || !rectificationForm.deadline}
               >
                 <Send size={16} />
                 下发整改

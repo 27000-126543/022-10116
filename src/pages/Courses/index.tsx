@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAppStore } from '../../store';
 import {
   Plus,
@@ -80,8 +80,12 @@ export default function Courses() {
 
   const handleCreateCourse = () => {
     if (!formData.title || formData.positions.length === 0) return;
+    
+    const isMandatory = formData.type === 'new-project' ? true : formData.isMandatory;
+    
     addCourse({
       ...formData,
+      isMandatory,
       status: 'draft',
       materials: [],
     });
@@ -96,6 +100,12 @@ export default function Courses() {
       isMandatory: false,
     });
   };
+
+  useEffect(() => {
+    if (formData.type === 'new-project') {
+      setFormData(prev => ({ ...prev, isMandatory: true }));
+    }
+  }, [formData.type]);
 
   const togglePosition = (pos: Position) => {
     setFormData((prev) => ({

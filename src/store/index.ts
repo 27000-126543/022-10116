@@ -69,6 +69,8 @@ interface AppActions {
   confirmLearning: (recordId: string) => void;
   addInspection: (inspection: Omit<Inspection, 'id'>) => void;
   addRectification: (rectification: Omit<Rectification, 'id' | 'createdAt' | 'status'>) => void;
+  addExam: (exam: Omit<Exam, 'id' | 'createdAt'>) => void;
+  addCertificate: (certificate: Omit<Certificate, 'id' | 'status'>) => void;
   filterStaff: (filters?: { position?: Position; storeId?: string; status?: string }) => Staff[];
   filterCourses: (filters?: { type?: string; position?: Position; status?: string }) => Course[];
   getStaffById: (id: string) => Staff | undefined;
@@ -216,6 +218,24 @@ export const useAppStore = create<AppState & AppActions>()(
         set({ rectifications: [newRectification, ...get().rectifications] });
       },
 
+      addExam: (exam) => {
+        const newExam: Exam = {
+          ...exam,
+          id: `e${String(get().exams.length + 1).padStart(3, '0')}`,
+          createdAt: new Date().toISOString().split('T')[0],
+        };
+        set({ exams: [newExam, ...get().exams] });
+      },
+
+      addCertificate: (certificate) => {
+        const newCertificate: Certificate = {
+          ...certificate,
+          id: `cert${String(get().certificates.length + 1).padStart(3, '0')}`,
+          status: 'valid',
+        };
+        set({ certificates: [newCertificate, ...get().certificates] });
+      },
+
       filterStaff: (filters) => {
         let result = [...get().staff];
         if (filters?.position) {
@@ -252,6 +272,8 @@ export const useAppStore = create<AppState & AppActions>()(
       name: 'med-training-storage',
       partialize: (state) => ({
         courses: state.courses,
+        exams: state.exams,
+        certificates: state.certificates,
         trainingPlans: state.trainingPlans,
         examResults: state.examResults,
         rectifications: state.rectifications,

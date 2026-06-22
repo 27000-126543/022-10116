@@ -10,6 +10,7 @@ import {
   Clock,
   Users,
   CheckCircle,
+  CheckCircle2,
   XCircle,
   AlertTriangle,
   X,
@@ -45,7 +46,7 @@ const typeLabels = {
 const positionOptions: Position[] = ['doctor', 'nurse', 'consultant', 'reception'];
 
 export default function Exams() {
-  const { exams, examResults, staff, courses, addExamResult } = useAppStore();
+  const { exams, examResults, staff, courses, addExamResult, addExam } = useAppStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedPosition, setSelectedPosition] = useState<string>('all');
@@ -58,6 +59,14 @@ export default function Exams() {
     score: 0,
     duration: 30,
     attempt: 1,
+  });
+  const [examForm, setExamForm] = useState({
+    title: '',
+    courseId: '',
+    positions: [] as Position[],
+    duration: 60,
+    questionCount: 50,
+    maxAttempts: 3,
   });
 
   const filteredExams = exams.filter(e => {
@@ -109,6 +118,52 @@ export default function Exams() {
 
     setShowScoreModal(false);
     setScoreForm({ staffId: '', score: 0, duration: 30, attempt: 1 });
+  };
+
+  const handleCreateExam = () => {
+    if (!examForm.title || !examForm.courseId || examForm.positions.length === 0) return;
+    
+    const selectedCourse = courses.find(c => c.id === examForm.courseId);
+    if (!selectedCourse) return;
+
+    const passScores: Record<Position, number> = {
+      doctor: 85,
+      nurse: 80,
+      consultant: 75,
+      reception: 70,
+    };
+
+    addExam({
+      title: examForm.title,
+      courseId: examForm.courseId,
+      courseName: selectedCourse.title,
+      positions: examForm.positions,
+      passScores,
+      duration: examForm.duration,
+      questionCount: examForm.questionCount,
+      maxAttempts: examForm.maxAttempts,
+      totalScore: 100,
+      status: 'published',
+    });
+
+    setShowCreateModal(false);
+    setExamForm({
+      title: '',
+      courseId: '',
+      positions: [],
+      duration: 60,
+      questionCount: 50,
+      maxAttempts: 3,
+    });
+  };
+
+  const toggleExamPosition = (pos: Position) => {
+    setExamForm(prev => ({
+      ...prev,
+      positions: prev.positions.includes(pos)
+        ? prev.positions.filter(p => p !== pos)
+        : [...prev.positions, pos],
+    }));
   };
 
   const eligibleStaff = selectedExam
@@ -839,13 +894,27 @@ export default function Exams() {
 
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">考试名称</label>
-                <input type="text" className="input" placeholder="请输入考试名称" />
+                <label className="block text-sm font-medium text-neutral-700 mb-2">
+                  考试名称 <span className="text-danger-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="请输入考试名称"
+                  value={examForm.title}
+                  onChange={(e) => setExamForm({ ...examForm, title: e.target.value })}
+                />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">关联课程</label>
-                <select className="input">
+                <label className="block text-sm font-medium text-neutral-700 mb-2">
+                  关联课程 <span className="text-danger-500">*</span>
+                </label>
+                <select
+                  className="input"
+                  value={examForm.courseId}
+                  onChange={(e) => setExamForm({ ...examForm, courseId: e.target.value })}
+                >
                   <option value="">请选择关联课程</option>
                   {courses.map(c => (
                     <option key={c.id} value={c.id}>{c.title}</option>
@@ -854,16 +923,35 @@ export default function Exams() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">适用岗位</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-2">
+                  适用岗位 <span className="text-danger-500">*</span>
+                </label>
                 <div className="flex flex-wrap gap-2">
                   {positionOptions.map(pos => (
-                    <label key={pos} className="flex items-center gap-2 px-4 py-2 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-50">
-                      <input type="checkbox" className="rounded text-primary-500" />
+                    <button
+                      key={pos}
+                      type="button"
+                      onClick={() => toggleExamPosition(pos)}
+                      className={cn(
+                        'flex items-center gap-2 px-4 py-2 border-2 rounded-lg cursor-pointer transition-all',
+                        examForm.positions.includes(pos)
+                          ? 'border-primary-500 bg-primary-50'
+                          : 'border-neutral-200 hover:border-neutral-300'
+                      )}
+                    >
+                      <span className={cn(
+                        'w-5 h-5 rounded-full flex items-center justify-center text-xs',
+                        examForm.positions.includes(pos)
+                          ? 'bg-primary-500 text-white'
+                          : 'border border-neutral-300'
+                      )}>
+                        {examForm.positions.includes(pos) && <CheckCircle2 size={12} />}
+                      </span>
                       <span className={cn('tag', POSITION_COLORS[pos])}>{POSITION_LABELS[pos]}</span>
                       <span className="text-xs text-neutral-500">
                         {POSITION_PASS_SCORES[pos]}分及格
                       </span>
-                    </label>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -871,29 +959,76 @@ export default function Exams() {
               <div className="grid grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">考试时长 (分钟)</label>
-                  <input type="number" className="input" placeholder="60" defaultValue={60} />
+                  <input
+                    type="number"
+                    className="input"
+                    placeholder="60"
+                    value={examForm.duration}
+                    onChange={(e) => setExamForm({ ...examForm, duration: parseInt(e.target.value) || 0 })}
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">题目数量</label>
-                  <input type="number" className="input" placeholder="50" defaultValue={50} />
+                  <input
+                    type="number"
+                    className="input"
+                    placeholder="50"
+                    value={examForm.questionCount}
+                    onChange={(e) => setExamForm({ ...examForm, questionCount: parseInt(e.target.value) || 0 })}
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">最大考试次数</label>
-                  <input type="number" className="input" placeholder="3" defaultValue={3} />
+                  <input
+                    type="number"
+                    className="input"
+                    placeholder="3"
+                    value={examForm.maxAttempts}
+                    onChange={(e) => setExamForm({ ...examForm, maxAttempts: parseInt(e.target.value) || 0 })}
+                  />
                 </div>
               </div>
+
+              {examForm.positions.length > 0 && (
+                <div className="p-4 bg-primary-50 rounded-xl">
+                  <p className="text-sm font-medium text-primary-800 mb-2">分岗及格线设置</p>
+                  <div className="grid grid-cols-4 gap-3">
+                    {examForm.positions.map(pos => (
+                      <div key={pos} className="text-center">
+                        <span className={cn('tag text-xs', POSITION_COLORS[pos])}>
+                          {POSITION_LABELS[pos]}
+                        </span>
+                        <p className="text-lg font-bold text-primary-600 mt-1">
+                          {POSITION_PASS_SCORES[pos]}分
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="p-6 border-t border-neutral-100 flex justify-end gap-3">
               <button
                 className="btn btn-secondary"
-                onClick={() => setShowCreateModal(false)}
+                onClick={() => {
+                  setShowCreateModal(false);
+                  setExamForm({
+                    title: '',
+                    courseId: '',
+                    positions: [],
+                    duration: 60,
+                    questionCount: 50,
+                    maxAttempts: 3,
+                  });
+                }}
               >
                 取消
               </button>
               <button
                 className="btn btn-primary"
-                onClick={() => setShowCreateModal(false)}
+                onClick={handleCreateExam}
+                disabled={!examForm.title || !examForm.courseId || examForm.positions.length === 0}
               >
                 创建考试
               </button>
